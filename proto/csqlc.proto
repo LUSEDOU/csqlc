@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+package csqlc;
+
+message Catalog {
+  repeated Query queries = 1;
+  Meta metadata = 2;
+}
+
+message Query {
+  string sql = 1;
+  string name = 2;
+  repeated Param params = 3;
+  repeated Field fields = 4;
+}
+
+message Meta {
+  map<string, string> kv = 1;
+}
+
+message Param {
+  string name = 1;
+  string type = 2;
+}
+
+message Field {
+  string name = 1;
+  string type = 2;
+}
