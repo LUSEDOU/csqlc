@@ -1,4 +1,4 @@
-module github.com/LUSEDOU/csqlc/go
+module github.com/LUSEDOU/csqlc
 
 go 1.24.5
 

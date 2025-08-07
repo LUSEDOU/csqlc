@@ -312,7 +312,7 @@ const file_proto_csqlc_proto_rawDesc = "" +
 	"\x04type\x18\x02 \x01(\tR\x04type\"/\n" +
 	"\x05Field\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
-	"\x04type\x18\x02 \x01(\tR\x04typeB'Z%github.com/LUSEDOU/csqlc/go/gen/protob\x06proto3"
+	"\x04type\x18\x02 \x01(\tR\x04typeB$Z\"github.com/LUSEDOU/csqlc/gen/protob\x06proto3"
 
 var (
 	file_proto_csqlc_proto_rawDescOnce sync.Once
