@@ -4,7 +4,7 @@
 // 	protoc        v4.25.2
 // source: proto/csqlc.proto
 
-package proto
+package csqlcpb
 
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
@@ -301,18 +301,18 @@ var File_proto_csqlc_proto protoreflect.FileDescriptor
 
 const file_proto_csqlc_proto_rawDesc = "" +
 	"\n" +
-	"\x11proto/csqlc.proto\x12\x05proto\"Z\n" +
-	"\aCatalog\x12&\n" +
-	"\aqueries\x18\x01 \x03(\v2\f.proto.QueryR\aqueries\x12'\n" +
-	"\bmetadata\x18\x02 \x01(\v2\v.proto.MetaR\bmetadata\"\xa2\x01\n" +
+	"\x11proto/csqlc.proto\x12\acsqlcpb\"^\n" +
+	"\aCatalog\x12(\n" +
+	"\aqueries\x18\x01 \x03(\v2\x0e.csqlcpb.QueryR\aqueries\x12)\n" +
+	"\bmetadata\x18\x02 \x01(\v2\r.csqlcpb.MetaR\bmetadata\"\xa8\x01\n" +
 	"\x05Query\x12\x10\n" +
 	"\x03sql\x18\x01 \x01(\tR\x03sql\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\x12$\n" +
-	"\x06params\x18\x03 \x03(\v2\f.proto.ParamR\x06params\x12$\n" +
-	"\x06fields\x18\x04 \x03(\v2\f.proto.FieldR\x06fields\x12'\n" +
-	"\bmetadata\x18\x05 \x01(\v2\v.proto.MetaR\bmetadata\"b\n" +
-	"\x04Meta\x12#\n" +
-	"\x02kv\x18\x01 \x03(\v2\x13.proto.Meta.KvEntryR\x02kv\x1a5\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12&\n" +
+	"\x06params\x18\x03 \x03(\v2\x0e.csqlcpb.ParamR\x06params\x12&\n" +
+	"\x06fields\x18\x04 \x03(\v2\x0e.csqlcpb.FieldR\x06fields\x12)\n" +
+	"\bmetadata\x18\x05 \x01(\v2\r.csqlcpb.MetaR\bmetadata\"d\n" +
+	"\x04Meta\x12%\n" +
+	"\x02kv\x18\x01 \x03(\v2\x15.csqlcpb.Meta.KvEntryR\x02kv\x1a5\n" +
 	"\aKvEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"/\n" +
@@ -321,7 +321,7 @@ const file_proto_csqlc_proto_rawDesc = "" +
 	"\x04type\x18\x02 \x01(\tR\x04type\"/\n" +
 	"\x05Field\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
-	"\x04type\x18\x02 \x01(\tR\x04typeB Z\x1egithub.com/LUSEDOU/csqlc/protob\x06proto3"
+	"\x04type\x18\x02 \x01(\tR\x04typeB\"Z github.com/LUSEDOU/csqlc/csqlcpbb\x06proto3"
 
 var (
 	file_proto_csqlc_proto_rawDescOnce sync.Once
@@ -337,20 +337,20 @@ func file_proto_csqlc_proto_rawDescGZIP() []byte {
 
 var file_proto_csqlc_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_proto_csqlc_proto_goTypes = []any{
-	(*Catalog)(nil), // 0: proto.Catalog
-	(*Query)(nil),   // 1: proto.Query
-	(*Meta)(nil),    // 2: proto.Meta
-	(*Param)(nil),   // 3: proto.Param
-	(*Field)(nil),   // 4: proto.Field
-	nil,             // 5: proto.Meta.KvEntry
+	(*Catalog)(nil), // 0: csqlcpb.Catalog
+	(*Query)(nil),   // 1: csqlcpb.Query
+	(*Meta)(nil),    // 2: csqlcpb.Meta
+	(*Param)(nil),   // 3: csqlcpb.Param
+	(*Field)(nil),   // 4: csqlcpb.Field
+	nil,             // 5: csqlcpb.Meta.KvEntry
 }
 var file_proto_csqlc_proto_depIdxs = []int32{
-	1, // 0: proto.Catalog.queries:type_name -> proto.Query
-	2, // 1: proto.Catalog.metadata:type_name -> proto.Meta
-	3, // 2: proto.Query.params:type_name -> proto.Param
-	4, // 3: proto.Query.fields:type_name -> proto.Field
-	2, // 4: proto.Query.metadata:type_name -> proto.Meta
-	5, // 5: proto.Meta.kv:type_name -> proto.Meta.KvEntry
+	1, // 0: csqlcpb.Catalog.queries:type_name -> csqlcpb.Query
+	2, // 1: csqlcpb.Catalog.metadata:type_name -> csqlcpb.Meta
+	3, // 2: csqlcpb.Query.params:type_name -> csqlcpb.Param
+	4, // 3: csqlcpb.Query.fields:type_name -> csqlcpb.Field
+	2, // 4: csqlcpb.Query.metadata:type_name -> csqlcpb.Meta
+	5, // 5: csqlcpb.Meta.kv:type_name -> csqlcpb.Meta.KvEntry
 	6, // [6:6] is the sub-list for method output_type
 	6, // [6:6] is the sub-list for method input_type
 	6, // [6:6] is the sub-list for extension type_name

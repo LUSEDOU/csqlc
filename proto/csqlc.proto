@@ -1,8 +1,8 @@
 syntax = "proto3";
 
-package proto;
+package csqlcpb;
 
-option go_package = "github.com/LUSEDOU/csqlc/proto";
+option go_package = "github.com/LUSEDOU/csqlc/csqlcpb";
 
 message Catalog {
   repeated Query queries = 1;

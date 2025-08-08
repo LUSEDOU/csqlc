@@ -1,4 +1,4 @@
-package proto
+package csqlcpb
 
 func NewCatalog() *Catalog {
 	return &Catalog{
