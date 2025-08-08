@@ -2,12 +2,12 @@ package main
 
 import (
 	"database/sql"
+	"github.com/LUSEDOU/csqlc/internal/tmplfuncs"
 	pb "github.com/LUSEDOU/csqlc/proto"
 	// "github.com/go-sql-driver/mysql"
 	// "log"
 	"fmt"
 	"os"
-	"strings"
 	"text/template"
 )
 
@@ -15,9 +15,9 @@ var db *sql.DB
 
 func main() {
 	tmpl := template.Must(template.New("go").Funcs(template.FuncMap{
-		"pascal": pascalCase,
-		"camel":  camelCase,
-		"backtick": backtick,
+		"pascal":   tmplfuncs.PascalCase,
+		"camel":    tmplfuncs.CamelCase,
+		"backtick": tmplfuncs.Backtick,
 	}).ParseFiles("templates/go.tmpl.go"))
 
 	catalog := &pb.Catalog{
@@ -59,32 +59,4 @@ func main() {
 type TemplateData struct {
 	PackageName string
 	Queries     []*pb.Query
-}
-
-func pascalCase(s string) string {
-	parts := strings.Split(s, "_")
-	for i, part := range parts {
-		if len(part) > 0 {
-			parts[i] = strings.ToUpper(part[:1]) + part[1:]
-		}
-	}
-	return strings.Join(parts, "")
-}
-
-func camelCase(s string) string {
-	parts := strings.Split(s, "_")
-	for i, part := range parts {
-		if len(part) > 0 {
-			if i == 0 {
-				parts[i] = strings.ToLower(part[:1]) + part[1:]
-			} else {
-				parts[i] = strings.ToUpper(part[:1]) + part[1:]
-			}
-		}
-	}
-	return strings.Join(parts, "")
-}
-
-func backtick(s string) string {
-	return "`" + s + "`"
 }

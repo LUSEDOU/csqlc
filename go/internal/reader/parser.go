@@ -2,6 +2,7 @@ package reader
 
 import (
 	"bufio"
+	"fmt"
 	"regexp"
 	"strings"
 
@@ -10,8 +11,8 @@ import (
 	// "slices"
 )
 
-type SqlParser interface {
-	ParseQuery(file *bufio.Reader) (*pb.Catalog, error)
+type SQLParser interface {
+	ParseQuery(scanner *bufio.Scanner) (*pb.Catalog, error)
 }
 
 type sqlParser struct {
@@ -19,7 +20,7 @@ type sqlParser struct {
 	typeRe *regexp.Regexp
 }
 
-func NewSqlParser() SqlParser {
+func NewSQLParser() SQLParser {
 	return &sqlParser{
 		m:      common.NewMetadataParser(),
 		typeRe: regexp.MustCompile(typeRegex),
@@ -40,9 +41,7 @@ const (
 )
 
 const (
-	typeRegex =
-	// `([a-zA-Z0-9_]+)\s*.*?--\s*@type\s*:?\s*([a-zA-Z0-9.*]+)`
-	"`" + `?([a-zA-Z0-9_]+)` + "`" + `?\s*,?\s*--\s*@type\s*:?\s*([a-zA-Z0-9.*]+)`
+	typeRegex = "`" + `?([a-zA-Z0-9_]+)` + "`" + `?\s*,?\s*--\s*@type\s*:?\s*([a-zA-Z0-9.*]+)`
 )
 
 func isMetadataDirective(m *common.Metadata) bool {
@@ -65,8 +64,11 @@ func (p *sqlParser) parseTypeDirective(line string) *pb.Field {
 	}
 }
 
-func (p *sqlParser) ParseQuery(file *bufio.Reader) (*pb.Catalog, error) {
-	queries := p.separateInQueries(file)
+func (p *sqlParser) ParseQuery(scanner *bufio.Scanner) (*pb.Catalog, error) {
+	queries, err := p.separateInQueries(scanner)
+	if err != nil {
+		return nil, fmt.Errorf("error separating queries: %v", err)
+	}
 
 	catalog := pb.NewCatalog()
 
@@ -158,11 +160,10 @@ func (p *sqlParser) ParseQuery(file *bufio.Reader) (*pb.Catalog, error) {
 	return catalog, nil
 }
 
-func (p *sqlParser) separateInQueries(file *bufio.Reader) []query {
+func (p *sqlParser) separateInQueries(scanner *bufio.Scanner) ([]query, error) {
 	var queries []query
 	var currentQuery query
 
-	scanner := bufio.NewScanner(file)
 	for scanner.Scan() {
 		line := scanner.Text()
 		if strings.TrimSpace(line) == "" {
@@ -187,5 +188,9 @@ func (p *sqlParser) separateInQueries(file *bufio.Reader) []query {
 		}
 	}
 
-	return queries
+	if err := scanner.Err(); err != nil {
+		return nil, fmt.Errorf("error reading input: %v", err)
+	}
+
+	return queries, nil
 }
