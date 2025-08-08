@@ -1,10 +1,10 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 	"io"
 	"os"
-	"flag"
 
 	gotmpl "github.com/LUSEDOU/csqlc/internal/template/go"
 	pb "github.com/LUSEDOU/csqlc/proto"
@@ -39,24 +39,30 @@ func main() {
 		os.Exit(0)
 	}
 
-	data, err := io.ReadAll(os.Stdin)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error reading stdin: %v\n", err)
+	args := flag.Args()
+	var data []byte
+	var err error
+
+	fi, _ := os.Stdin.Stat()
+	if (fi.Mode() & os.ModeCharDevice) == 0 {
+		data, err = io.ReadAll(os.Stdin)
+
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Error reading stdin: %v\n", err)
+			os.Exit(1)
+		}
+	} else if len(args) > 0 {
+		data, err = os.ReadFile(args[0])
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Error reading file %s: %v\n", args[0], err)
+			os.Exit(1)
+		}
+	} else {
+		fmt.Fprintf(os.Stderr, "Error: No input data provided.\n")
+		printOptions()
 		os.Exit(1)
 	}
 
-	if len(data) == 0 {
-		if len(os.Args) < 2 {
-			fmt.Fprintf(os.Stderr, "Error: No input data provided.\n")
-			printOptions()
-			os.Exit(1)
-		}
-		data, err = os.ReadFile(os.Args[1])
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "Error reading file %s: %v\n", os.Args[1], err)
-			os.Exit(1)
-		}
-	}
 
 	catalog := &pb.Catalog{}
 	if err := proto.Unmarshal(data, catalog); err != nil {

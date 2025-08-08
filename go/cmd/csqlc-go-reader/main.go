@@ -42,15 +42,18 @@ func main() {
 		os.Exit(0)
 	}
 
+	args := flag.Args()
+
 	input := os.Stdin
-	if len(os.Args) > 2 {
+	if len(args) > 0 {
+		fileName := args[0]
 		if *verbose {
-			fmt.Println("Reading from file:", os.Args[1])
+			fmt.Println("Reading from file:", fileName)
 		}
-		input, err := os.Open(os.Args[1])
+		input, err := os.Open(fileName)
 
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "Error opening file %s: %v\n", os.Args[1], err)
+			fmt.Fprintf(os.Stderr, "Error opening file %s: %v\n", fileName, err)
 			os.Exit(1)
 		}
 		defer input.Close()
