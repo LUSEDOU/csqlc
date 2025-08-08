@@ -79,6 +79,7 @@ type Query struct {
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	Params        []*Param               `protobuf:"bytes,3,rep,name=params,proto3" json:"params,omitempty"`
 	Fields        []*Field               `protobuf:"bytes,4,rep,name=fields,proto3" json:"fields,omitempty"`
+	Metadata      *Meta                  `protobuf:"bytes,5,opt,name=metadata,proto3" json:"metadata,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -137,6 +138,13 @@ func (x *Query) GetParams() []*Param {
 func (x *Query) GetFields() []*Field {
 	if x != nil {
 		return x.Fields
+	}
+	return nil
+}
+
+func (x *Query) GetMetadata() *Meta {
+	if x != nil {
+		return x.Metadata
 	}
 	return nil
 }
@@ -296,12 +304,13 @@ const file_proto_csqlc_proto_rawDesc = "" +
 	"\x11proto/csqlc.proto\x12\x05proto\"Z\n" +
 	"\aCatalog\x12&\n" +
 	"\aqueries\x18\x01 \x03(\v2\f.proto.QueryR\aqueries\x12'\n" +
-	"\bmetadata\x18\x02 \x01(\v2\v.proto.MetaR\bmetadata\"y\n" +
+	"\bmetadata\x18\x02 \x01(\v2\v.proto.MetaR\bmetadata\"\xa2\x01\n" +
 	"\x05Query\x12\x10\n" +
 	"\x03sql\x18\x01 \x01(\tR\x03sql\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12$\n" +
 	"\x06params\x18\x03 \x03(\v2\f.proto.ParamR\x06params\x12$\n" +
-	"\x06fields\x18\x04 \x03(\v2\f.proto.FieldR\x06fields\"b\n" +
+	"\x06fields\x18\x04 \x03(\v2\f.proto.FieldR\x06fields\x12'\n" +
+	"\bmetadata\x18\x05 \x01(\v2\v.proto.MetaR\bmetadata\"b\n" +
 	"\x04Meta\x12#\n" +
 	"\x02kv\x18\x01 \x03(\v2\x13.proto.Meta.KvEntryR\x02kv\x1a5\n" +
 	"\aKvEntry\x12\x10\n" +
@@ -312,7 +321,7 @@ const file_proto_csqlc_proto_rawDesc = "" +
 	"\x04type\x18\x02 \x01(\tR\x04type\"/\n" +
 	"\x05Field\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
-	"\x04type\x18\x02 \x01(\tR\x04typeB$Z\"github.com/LUSEDOU/csqlc/gen/protob\x06proto3"
+	"\x04type\x18\x02 \x01(\tR\x04typeB Z\x1egithub.com/LUSEDOU/csqlc/protob\x06proto3"
 
 var (
 	file_proto_csqlc_proto_rawDescOnce sync.Once
@@ -340,12 +349,13 @@ var file_proto_csqlc_proto_depIdxs = []int32{
 	2, // 1: proto.Catalog.metadata:type_name -> proto.Meta
 	3, // 2: proto.Query.params:type_name -> proto.Param
 	4, // 3: proto.Query.fields:type_name -> proto.Field
-	5, // 4: proto.Meta.kv:type_name -> proto.Meta.KvEntry
-	5, // [5:5] is the sub-list for method output_type
-	5, // [5:5] is the sub-list for method input_type
-	5, // [5:5] is the sub-list for extension type_name
-	5, // [5:5] is the sub-list for extension extendee
-	0, // [0:5] is the sub-list for field type_name
+	2, // 4: proto.Query.metadata:type_name -> proto.Meta
+	5, // 5: proto.Meta.kv:type_name -> proto.Meta.KvEntry
+	6, // [6:6] is the sub-list for method output_type
+	6, // [6:6] is the sub-list for method input_type
+	6, // [6:6] is the sub-list for extension type_name
+	6, // [6:6] is the sub-list for extension extendee
+	0, // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_proto_csqlc_proto_init() }

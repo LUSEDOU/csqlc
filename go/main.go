@@ -1,47 +1,90 @@
 package main
 
 import (
+	"database/sql"
+	pb "github.com/LUSEDOU/csqlc/proto"
+	// "github.com/go-sql-driver/mysql"
+	// "log"
 	"fmt"
-	"regexp"
+	"os"
 	"strings"
-	// "github.com/LUSEDOU/csqlc/internal/reader/common"
+	"text/template"
 )
 
+var db *sql.DB
+
 func main() {
-	fmt.Println("Hello, World!")
+	tmpl := template.Must(template.New("go").Funcs(template.FuncMap{
+		"pascal": pascalCase,
+		"camel":  camelCase,
+		"backtick": backtick,
+	}).ParseFiles("templates/go.tmpl.go"))
 
-	reg := regexp.MustCompile(`^\s*-{2,}\s*@(\w+)(?::?\s*(.+))?$`)
+	catalog := &pb.Catalog{
+		Queries: []*pb.Query{
+			{
+				Name: "get_user",
+				Sql:  "SELECT * FROM users WHERE id = ?",
+				Params: []*pb.Param{
+					{Name: "id", Type: "int"},
+				},
+				Fields: []*pb.Field{
+					{Name: "id", Type: "int"},
+					{Name: "name", Type: "string"},
+				},
+			},
+		},
+		Metadata: &pb.Meta{
+			Kv: map[string]string{
+				"go_package": "main",
+			},
+		},
+	}
 
-	content := `
--- @enable_experimental
--- @version: 1.2.3
+	td := &TemplateData{
+		PackageName: catalog.Metadata.Kv["go_package"],
+		Queries:     catalog.Queries,
+	}
 
--- @name: GetUsers
--- @field: name string, age int, active bool
--- @param: office int 0
--- @error;
-SELECT * FROM users WHERE office = @office
-;
-`
+	// params := make(map[string]any)
+	// params["PackageName"] = catalog.Metadata.Kv["go_package"]
+	// params["Queries"] = catalog.Queries
 
-	lines := strings.SplitSeq(content, "\n")
-	for  line := range lines {
-		line = strings.TrimSpace(line)
-		if line == "" {
-			continue
-		}
+	if err := tmpl.ExecuteTemplate(os.Stdout, "file", td); err != nil {
+		fmt.Fprintf(os.Stderr, "Error executing template: %v\n", err)
+		return
+	}
+}
 
-		if reg.MatchString(line) {
-			matches := reg.FindStringSubmatch(line)
-			fmt.Printf("Matched line: %s with %v matches\n", line, len(matches))
-			for i, match := range matches {
-				if i == 0 {
-					continue // Skip the full match
-				}
-				fmt.Printf("Match %d: %s\n", i, match)
-			}
-		} else {
-			fmt.Println("Not a directive:", line)
+type TemplateData struct {
+	PackageName string
+	Queries     []*pb.Query
+}
+
+func pascalCase(s string) string {
+	parts := strings.Split(s, "_")
+	for i, part := range parts {
+		if len(part) > 0 {
+			parts[i] = strings.ToUpper(part[:1]) + part[1:]
 		}
 	}
+	return strings.Join(parts, "")
+}
+
+func camelCase(s string) string {
+	parts := strings.Split(s, "_")
+	for i, part := range parts {
+		if len(part) > 0 {
+			if i == 0 {
+				parts[i] = strings.ToLower(part[:1]) + part[1:]
+			} else {
+				parts[i] = strings.ToUpper(part[:1]) + part[1:]
+			}
+		}
+	}
+	return strings.Join(parts, "")
+}
+
+func backtick(s string) string {
+	return "`" + s + "`"
 }

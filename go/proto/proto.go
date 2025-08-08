@@ -1,30 +1,20 @@
 package proto
 
-func NewCatalog(queries ...*Query) *Catalog {
+func NewCatalog() *Catalog {
 	return &Catalog{
 		Queries: []*Query{},
+		Metadata: &Meta{
+			Kv: make(map[string]string),
+		},
 	}
 }
 
-func NewQuery(name string, sql string, params []*Param, fields []*Field) *Query {
+func NewQuery() *Query {
 	return &Query{
-		Name:   name,
-		Sql:    sql,
-		Params: params,
-		Fields: fields,
-	}
-}
-
-func NewParam(name string, sqlType string) *Param {
-	return &Param{
-		Name: name,
-		Type: sqlType,
-	}
-}
-
-func NewField(name string, sqlType string) *Field {
-	return &Field{
-		Name: name,
-		Type: sqlType,
+		Params: []*Param{},
+		Fields: []*Field{},
+		Metadata: &Meta{
+			Kv: make(map[string]string),
+		},
 	}
 }

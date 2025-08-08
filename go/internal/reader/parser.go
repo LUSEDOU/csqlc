@@ -2,11 +2,12 @@ package reader
 
 import (
 	"bufio"
-	"slices"
+	"regexp"
 	"strings"
 
 	"github.com/LUSEDOU/csqlc/internal/reader/common"
 	pb "github.com/LUSEDOU/csqlc/proto"
+	// "slices"
 )
 
 type SqlParser interface {
@@ -14,11 +15,15 @@ type SqlParser interface {
 }
 
 type sqlParser struct {
-	m common.MetadataParser
+	m      common.MetadataParser
+	typeRe *regexp.Regexp
 }
 
 func NewSqlParser() SqlParser {
-	return &sqlParser{}
+	return &sqlParser{
+		m:      common.NewMetadataParser(),
+		typeRe: regexp.MustCompile(typeRegex),
+	}
 }
 
 type query struct {
@@ -34,61 +39,120 @@ const (
 	metaQueryType  = "type"
 )
 
+const (
+	typeRegex =
+	// `([a-zA-Z0-9_]+)\s*.*?--\s*@type\s*:?\s*([a-zA-Z0-9.*]+)`
+	"`" + `?([a-zA-Z0-9_]+)` + "`" + `?\s*,?\s*--\s*@type\s*:?\s*([a-zA-Z0-9.*]+)`
+)
+
 func isMetadataDirective(m *common.Metadata) bool {
-	return m.Type == metaQueryName ||
-		m.Type == metaQueryParam ||
-		m.Type == metaQueryField ||
-		m.Type == metaQueryType
+	return m.Type == metaQueryName || m.Type == metaQueryParam || m.Type == metaQueryField || m.Type == metaQueryType
+}
+
+func (p *sqlParser) hasTypeDirective(line string) bool {
+	return p.typeRe.MatchString(line)
+}
+
+func (p *sqlParser) parseTypeDirective(line string) *pb.Field {
+	match := p.typeRe.FindStringSubmatch(line)
+	if len(match) < 3 {
+		return nil
+	}
+
+	return &pb.Field{
+		Name: match[1],
+		Type: match[2],
+	}
 }
 
 func (p *sqlParser) ParseQuery(file *bufio.Reader) (*pb.Catalog, error) {
 	queries := p.separateInQueries(file)
 
-	catalog := &pb.Catalog{}
+	catalog := pb.NewCatalog()
 
 	first := queries[0]
-	for _, meta := range first.metadata {
+	indexQueryMetadata := -1
+
+	for i, meta := range first.metadata {
 		if !isMetadataDirective(&meta) {
 			catalog.Metadata.Kv[meta.Type] = strings.Join(meta.Values, " ")
+		} else {
+			indexQueryMetadata = i
+			break
 		}
+
+	}
+	if indexQueryMetadata != -1 {
+		queries[0].metadata = first.metadata[indexQueryMetadata:]
 	}
 
 	for i, q := range queries {
-		nameI := slices.IndexFunc(q.metadata, func(m common.Metadata) bool {
-			return m.Type == metaQueryName
-		})
-		var name string
-		if nameI == -1 || len(q.metadata[nameI].Values) == 0 {
-			name = "Query" + string(i+1) // Default name if not specified
-		} else {
-			name = q.metadata[nameI].Values[0]
+		if len(q.sql) == 0 {
+			continue // Skip empty queries
 		}
 
-		var Params []*pb.Param
-		var Fields []*pb.Field
+		qp := pb.NewQuery()
+		qp.Name = "Query" + string(rune(i+1))
+
 		for _, meta := range q.metadata {
-			if meta.Type == metaQueryParam {
-				if len(meta.Values) == 0 {
-					continue // Skip if no values are provided
+			switch meta.Type {
+			case metaQueryName:
+				if len(meta.Values) >= 1 {
+					qp.Name = meta.Values[0]
 				}
+			case metaQueryParam:
+				if len(meta.Values) >= 1 {
+					ptype := "any"
+					if len(meta.Values) >= 2 {
+						ptype = meta.Values[1]
+					}
+
+					qp.Params = append(qp.Params, &pb.Param{
+						Name: meta.Values[0],
+						Type: ptype,
+					})
+				}
+			case metaQueryField:
+				if len(meta.Values) >= 1 {
+					ftype := "any"
+					if len(meta.Values) >= 2 {
+						ftype = meta.Values[1]
+					}
+					qp.Fields = append(qp.Fields, &pb.Field{
+						Name: meta.Values[0],
+						Type: ftype,
+					})
+				}
+			default:
+				values := ""
+				if len(meta.Values) == 1 {
+					values = meta.Values[0]
+				} else if len(meta.Values) > 1 {
+					values = strings.Join(meta.Values, " ")
+				}
+
+				qp.Metadata.Kv[meta.Type] = values
 			}
 		}
 
+		// Join the SQL lines into a single string
+		sql := ""
+		for _, line := range q.sql {
+			if p.hasTypeDirective(line) {
+				// Extract the type directive and update the corresponding field or param
+				field := p.parseTypeDirective(line)
+				qp.Fields = append(qp.Fields, field)
 
-
-		queryProto := &pb.Query{
-			Sql:      strings.Join(q.sql, "\n"),
-			Name:     name,
+				// Remove the type directive from the SQL line
+				index := strings.Index(line, "--")
+				if index != -1 {
+					line = strings.TrimSpace(line[:index])
+				}
+			}
+			sql += line + "\n"
 		}
-
-		for _, meta := range q.metadata {
-			queryProto.Metadata = append(queryProto.Metadata, &pb.Metadata{
-				Type:   meta.Type,
-				Values: meta.Values,
-			})
-		}
-
-		catalog.Queries = append(catalog.Queries, queryProto)
+		qp.Sql = sql
+		catalog.Queries = append(catalog.Queries, qp)
 	}
 
 	return catalog, nil
