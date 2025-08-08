@@ -40,9 +40,7 @@ const (
 	metaQueryType  = "type"
 )
 
-const (
-	typeRegex = "`" + `?([a-zA-Z0-9_]+)` + "`" + `?\s*,?\s*--\s*@type\s*:?\s*([a-zA-Z0-9.*]+)`
-)
+const typeRegex = "`" + `?([a-zA-Z0-9_]+)` + "`" + `?\s*,?\s*--\s*@type\s*:?\s*([a-zA-Z0-9_.*\[\]\{\},\s]+)`
 
 func isMetadataDirective(m *common.Metadata) bool {
 	return m.Type == metaQueryName || m.Type == metaQueryParam || m.Type == metaQueryField || m.Type == metaQueryType

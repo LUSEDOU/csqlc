@@ -7,14 +7,6 @@ import (
 	pb "github.com/LUSEDOU/csqlc/proto"
 )
 
-// SELECT id,
-// name
-// , age
-// , active
-// column1 --@type: bool
-// , created_at, -- @type: time.Time
-// updated_at as updatedAt -- @type: time.Time
-
 var tests = []struct {
 	name        string
 	input       string
@@ -156,6 +148,30 @@ func Test_TypeRegex(t *testing.T) {
 
 			if matches != tt.expectMatch {
 				t.Errorf("Expected match: %v, got: %v for input: %s", tt.expectMatch, matches, tt.input)
+			}
+		})
+	}
+}
+
+func Test_sqlParser_ParseTypeDirective(t *testing.T) {
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := NewSQLParser().(*sqlParser)
+
+			if p.hasTypeDirective(tt.input) != tt.expectMatch {
+				t.Errorf("Expected hasTypeDirective to return %v, got %v for input: %s", tt.expectMatch, p.hasTypeDirective(tt.input), tt.input)
+			}
+
+			field := p.parseTypeDirective(tt.input)
+
+			if (field != nil) != tt.expectMatch {
+				t.Errorf("Expected ParseTypeDirective to return field: %v, got: %v for input: %s", tt.expectField, field, tt.input)
+			}
+
+			if tt.expectField != nil && field != nil {
+				if field.Name != tt.expectField.Name || field.Type != tt.expectField.Type {
+					t.Errorf("Expected field to be: %+v, got: %+v for input: %s", tt.expectField, field, tt.input)
+				}
 			}
 		})
 	}
