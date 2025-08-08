@@ -1,27 +1,29 @@
-package templagego
+package gotemplate
 
 import (
+	_ "embed"
 	"fmt"
 	"io"
 	"text/template"
 
+	internal "github.com/LUSEDOU/csqlc/internal/codegen"
 	"github.com/LUSEDOU/csqlc/internal/tmplfuncs"
-	internal "github.com/LUSEDOU/csqlc/internal/template"
 	pb "github.com/LUSEDOU/csqlc/proto"
 )
-
-const tmplName = "templates/go.tmpl.go"
 
 type goTemplate struct {
 	t *template.Template
 }
 
+//go:embed go.tmpl
+var tmpl string
+
 func NewTemplate() internal.Template {
-	t := template.Must(template.New(tmplName).Funcs(template.FuncMap{
+	t := template.Must(template.New("go").Funcs(template.FuncMap{
 		"pascal":   tmplfuncs.PascalCase,
 		"camel":    tmplfuncs.CamelCase,
 		"backtick": tmplfuncs.Backtick,
-	}).ParseFiles(tmplName))
+	}).Parse(tmpl))
 
 	return &goTemplate{
 		t: t,

@@ -136,7 +136,7 @@ func (p *sqlParser) ParseQuery(scanner *bufio.Scanner) (*pb.Catalog, error) {
 		}
 
 		// Join the SQL lines into a single string
-		sql := ""
+		sql := strings.Builder{}
 		for _, line := range q.sql {
 			if p.hasTypeDirective(line) {
 				// Extract the type directive and update the corresponding field or param
@@ -149,9 +149,9 @@ func (p *sqlParser) ParseQuery(scanner *bufio.Scanner) (*pb.Catalog, error) {
 					line = strings.TrimSpace(line[:index])
 				}
 			}
-			sql += line + "\n"
+			sql.WriteString(strings.TrimSpace(line) + "\n")
 		}
-		qp.Sql = sql
+		qp.Sql = strings.TrimSpace(sql.String())
 		catalog.Queries = append(catalog.Queries, qp)
 	}
 
@@ -184,6 +184,10 @@ func (p *sqlParser) separateInQueries(scanner *bufio.Scanner) ([]query, error) {
 			// Otherwise, treat the line as part of the current query
 			currentQuery.sql = append(currentQuery.sql, line)
 		}
+	}
+
+	if len(currentQuery.sql) > 0 || len(currentQuery.metadata) > 0 {
+		queries = append(queries, currentQuery)
 	}
 
 	if err := scanner.Err(); err != nil {

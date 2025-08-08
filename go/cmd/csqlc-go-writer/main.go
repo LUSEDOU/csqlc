@@ -6,7 +6,7 @@ import (
 	"io"
 	"os"
 
-	gotmpl "github.com/LUSEDOU/csqlc/internal/template/go"
+	gotmpl "github.com/LUSEDOU/csqlc/internal/codegen/go"
 	pb "github.com/LUSEDOU/csqlc/proto"
 	"google.golang.org/protobuf/proto"
 )
