@@ -1,5 +1,5 @@
 {{block "param" . }}{{- if .Params }}type {{ pascal .Name }}Params struct {
-{{- range .Params }}
+{{- range ( .Params | unique ) }}
 	{{ pascal .Name }} {{ .Type }}
 {{- end }}
 }{{- end }}{{end}}
@@ -17,7 +17,14 @@
 {{if .Sql }}const {{ camel .Name }} = {{ backtick .Sql }}
 
 func {{ pascal .Name }}(db *sql.DB{{ if .Params }}, params {{ pascal .Name }}Params{{ end }}) ([]{{ pascal .Name }}Row, error) {
-	rows, err := db.Query({{ camel .Name }}{{- range .Params }}, params.{{ pascal .Name }}{{- end }})
+	{{ if .Params -}}
+	rows, err := db.Query({{ camel .Name }},{{ range .Params }}
+		params.{{ pascal .Name }},
+	{{- end }}
+	)
+	{{- else -}}
+	rows, err := db.Query({{ camel .Name }})
+	{{ end }}
 	if err != nil {
 		return nil, fmt.Errorf("{{ pascal .Name }}: %v", err)
 	}

@@ -19,12 +19,12 @@ type GetUserRow struct {
 const getUser = `select id, name
 from users
 where id = ?
-limit 1
-
-`
+limit 1`
 
 func GetUser(db *sql.DB, params GetUserParams) ([]GetUserRow, error) {
-	rows, err := db.Query(getUser, params.ID)
+	rows, err := db.Query(getUser,
+		params.ID,
+	)
 	if err != nil {
 		return nil, fmt.Errorf("GetUser: %v", err)
 	}
@@ -58,16 +58,15 @@ type GetSalonsRow struct {
 }
 
 const getSalons = `select
-id,
-name,
-address_id as address
+    id,  
+    name,  
+    address_id as address  
 from salons
-limit 10
-
-`
+limit 10`
 
 func GetSalons(db *sql.DB) ([]GetSalonsRow, error) {
 	rows, err := db.Query(getSalons)
+	
 	if err != nil {
 		return nil, fmt.Errorf("GetSalons: %v", err)
 	}
@@ -89,6 +88,62 @@ func GetSalons(db *sql.DB) ([]GetSalonsRow, error) {
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("GetSalons: %v", err)
+	}
+	return result, nil
+}
+
+type SearchSalonsWithQueryParams struct {
+	Query string
+	Limit int
+}
+
+type SearchSalonsWithQueryRow struct {
+	ID int
+	Name sql.NullString
+	ServiceID int
+}
+
+const searchSalonsWithQuery = `WITH salon_with_service AS (
+    SELECT salon_id, id, name
+    FROM services
+)
+SELECT
+    s.id,  
+    s.name,  
+    e.id as service_id  
+FROM salons s
+JOIN salon_with_service e ON s.id = e.salon_id
+WHERE s.name LIKE '%' || ? || '%'
+    OR e.name LIKE '%' || ? || '%'
+LIMIT ?`
+
+func SearchSalonsWithQuery(db *sql.DB, params SearchSalonsWithQueryParams) ([]SearchSalonsWithQueryRow, error) {
+	rows, err := db.Query(searchSalonsWithQuery,
+		params.Query,
+		params.Query,
+		params.Limit,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("SearchSalonsWithQuery: %v", err)
+	}
+	defer rows.Close()
+	var result []SearchSalonsWithQueryRow
+	for rows.Next() {
+		var r SearchSalonsWithQueryRow
+		if err := rows.Scan(
+			&r.ID,
+			&r.Name,
+			&r.ServiceID,
+		); err != nil {
+			return nil, fmt.Errorf("SearchSalonsWithQuery: %v", err)
+		}
+		result = append(result, r)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, fmt.Errorf("SearchSalonsWithQuery: %v", err)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("SearchSalonsWithQuery: %v", err)
 	}
 	return result, nil
 }

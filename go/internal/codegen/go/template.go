@@ -23,11 +23,24 @@ func NewTemplate() internal.Template {
 		"pascal":   tmplfuncs.PascalCase,
 		"camel":    tmplfuncs.CamelCase,
 		"backtick": tmplfuncs.Backtick,
+		"unique":   unique,
 	}).Parse(tmpl))
 
 	return &goTemplate{
 		t: t,
 	}
+}
+
+func unique(itmes []*pb.Param) []*pb.Param {
+	seen := make(map[string]bool)
+	var uniqueItems []*pb.Param
+	for _, item := range itmes {
+		if !seen[item.Name] {
+			seen[item.Name] = true
+			uniqueItems = append(uniqueItems, item)
+		}
+	}
+	return uniqueItems
 }
 
 func (w *goTemplate) Write(catalog *pb.Catalog, writer io.Writer) error {

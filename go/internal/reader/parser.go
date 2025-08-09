@@ -146,10 +146,11 @@ func (p *sqlParser) ParseQuery(scanner *bufio.Scanner) (*pb.Catalog, error) {
 				// Remove the type directive from the SQL line
 				index := strings.Index(line, "--")
 				if index != -1 {
-					line = strings.TrimSpace(line[:index])
+					line = line[:index]
 				}
 			}
-			sql.WriteString(strings.TrimSpace(line) + "\n")
+			sql.WriteString(line)
+			sql.WriteString("\n")
 		}
 		qp.Sql = strings.TrimSpace(sql.String())
 		catalog.Queries = append(catalog.Queries, qp)
