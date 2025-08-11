@@ -148,6 +148,13 @@ func Test_MetadataParser(t *testing.T) {
 			line: "-- This is a regular comment",
 			expected: []Metadata{},
 		},
+		{
+			name: "multiple complex values",
+			line: "-- @complex: value1 value.1 value_1 map[string]int time.Time *[]string",
+			expected: []Metadata{
+				{Type: "complex", Values: []string{"value1", "value.1", "value_1", "map[string]int", "time.Time", "*[]string"}},
+			},
+		},
 	}
 
 	for _, tt := range tests {
