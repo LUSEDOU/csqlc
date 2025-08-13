@@ -65,9 +65,9 @@ func {{ pascal .Name }}(db *sql.DB, ctx context.Context{{ if .Params }}, params 
 package {{ .PackageName }}
 
 import (
-	"database/sql"
-	"fmt"
-	"context"
+{{- range .Imports }}
+	"{{ . }}"
+{{- end }}
 )
 
 {{- range .Queries }}

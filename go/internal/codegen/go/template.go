@@ -4,6 +4,8 @@ import (
 	_ "embed"
 	"fmt"
 	"io"
+	"regexp"
+	"strings"
 	"text/template"
 
 	internal "github.com/LUSEDOU/csqlc/internal/codegen"
@@ -52,11 +54,26 @@ func (w *goTemplate) Write(catalog *pb.Catalog, writer io.Writer) error {
 	type fileParams struct {
 		PackageName string
 		Queries     []*pb.Query
+		Imports     []string
 	}
 	params := &fileParams{
 		PackageName: packageName,
 		Queries:     catalog.Queries,
+		Imports:     []string{"context", "database/sql", "fmt"},
 	}
+
+	if catalog.Metadata.Kv["go_imports"] != "" {
+		// Split by spaces or commas
+		rgx := regexp.MustCompile(`[ ,]+`)
+		imports := rgx.Split(catalog.Metadata.Kv["go_imports"], -1)
+		for _, imp := range imports {
+			imp = strings.TrimSpace(imp)
+			if imp != "" {
+				params.Imports = append(params.Imports, imp)
+			}
+		}
+	}
+
 	if err := w.t.ExecuteTemplate(writer, "file", params); err != nil {
 		return fmt.Errorf("error executing template: %w", err)
 	}
