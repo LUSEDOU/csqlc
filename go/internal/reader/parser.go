@@ -4,11 +4,11 @@ import (
 	"bufio"
 	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/LUSEDOU/csqlc/internal/reader/common"
 	pb "github.com/LUSEDOU/csqlc/proto"
-	// "slices"
 )
 
 type SQLParser interface {
@@ -34,10 +34,11 @@ type query struct {
 
 const (
 	// Metadata directives
-	metaQueryName  = "name"
-	metaQueryParam = "param"
-	metaQueryField = "field"
-	metaQueryType  = "type"
+	metaQueryName      = "name"
+	metaQueryParam     = "param"
+	metaQueryField     = "field"
+	metaQueryType      = "type"
+	DEFAULT_PARAM_TYPE = "any"
 )
 
 const typeRegex = "`" + `?([a-zA-Z0-9_]+)` + "`" + `?\s*,?\s*--\s*@type\s*:?\s*([a-zA-Z0-9_.*\[\]\{\},\s]+)`
@@ -48,6 +49,129 @@ func isMetadataDirective(m *common.Metadata) bool {
 
 func (p *sqlParser) hasTypeDirective(line string) bool {
 	return p.typeRe.MatchString(line)
+}
+
+// Get the next non-nil index of a slice, starting from the current index.
+// If the list is exhausted, it returns the length of the slice.
+func getNextNilIndex[T any](slice []*T, current int) int {
+	for i := current + 1; i < len(slice); i++ {
+		if slice[i] == nil {
+			return i
+		}
+	}
+	return len(slice)
+}
+
+func parseParam(metadatas []common.Metadata) ([]*pb.Param, error) {
+	var params []*pb.Param
+	i := 0
+	for _, meta := range metadatas {
+		if len(meta.Values) == 0 {
+			continue // Skip if no values are provided
+		}
+
+		if len(meta.Values) == 1 {
+			p := &pb.Param{
+				Name: meta.Values[0],
+				Type: DEFAULT_PARAM_TYPE,
+			}
+			if len(params) <= i {
+				params = append(params, p)
+			} else {
+				//
+				params[i] = p
+			}
+			i = getNextNilIndex(params, i+1)
+			continue // Skip if only the name is provided
+		}
+
+		pType := DEFAULT_PARAM_TYPE
+
+		j := 1
+		v := meta.Values[j]
+		if v != "*" && v != "@pos" {
+			pType = v
+			j = 2
+		}
+
+		if len(meta.Values) <= j+1 {
+			p := &pb.Param{
+				Name: meta.Values[0],
+				Type: pType,
+			}
+			if len(params) <= i {
+				params = append(params, p)
+			} else {
+				params[i] = p
+			}
+			i = getNextNilIndex(params, i+1)
+			continue
+		}
+
+		// Handle additional values if they exist
+		v = meta.Values[j]
+		// "--@param x * 3" means repeat the param 3 times
+		if v == "*" {
+			vn := meta.Values[j+1]
+			n, err := strconv.Atoi(vn)
+			if err != nil {
+				return nil, fmt.Errorf("invalid number of elements for param %s: %v", meta.Values[0], err)
+			}
+
+			// i is the current index and n is the number of repeated elements
+			if len(params) <= i {
+				for range n {
+					params = append(params, &pb.Param{
+						Name: meta.Values[0],
+						Type: pType,
+					})
+				}
+			} else {
+				for range n {
+					params[i] = &pb.Param{
+						Name: meta.Values[0],
+						Type: pType,
+					}
+				}
+			}
+			i = getNextNilIndex(params, i+n)
+			// "--@param x @pos 1 5 6" means this param should be in the index 1, 5 and 6
+		} else if v == "@pos" {
+			for _, posStr := range meta.Values[j+1:] {
+				pos, err := strconv.Atoi(posStr)
+				if err != nil {
+					return nil, fmt.Errorf("invalid position for param %s: %v", meta.Values[0], err)
+				}
+
+				// Ensure the params slice is large enough
+				if pos >= len(params) {
+					for len(params) <= pos {
+						params = append(params, nil)
+					}
+				}
+
+				params[pos] = &pb.Param{
+					Name: meta.Values[0],
+					Type: pType,
+				}
+
+				if pos == i {
+					i = getNextNilIndex(params, i)
+				}
+			}
+		} else {
+			p := &pb.Param{
+				Name: meta.Values[0],
+				Type: pType,
+			}
+			if len(params) <= i {
+				params = append(params, p)
+			} else {
+				params[i] = p
+			}
+		}
+	}
+	return params, nil
 }
 
 func (p *sqlParser) parseTypeDirective(line string) *pb.Field {
@@ -92,8 +216,9 @@ func (p *sqlParser) ParseQuery(scanner *bufio.Scanner) (*pb.Catalog, error) {
 		}
 
 		qp := pb.NewQuery()
-		qp.Name = "Query" + string(rune(i+1))
+		qp.Name = "Query" + strconv.Itoa(i+1) // Default name if not specified
 
+		var params []common.Metadata
 		for _, meta := range q.metadata {
 			switch meta.Type {
 			case metaQueryName:
@@ -101,17 +226,7 @@ func (p *sqlParser) ParseQuery(scanner *bufio.Scanner) (*pb.Catalog, error) {
 					qp.Name = meta.Values[0]
 				}
 			case metaQueryParam:
-				if len(meta.Values) >= 1 {
-					ptype := "any"
-					if len(meta.Values) >= 2 {
-						ptype = meta.Values[1]
-					}
-
-					qp.Params = append(qp.Params, &pb.Param{
-						Name: meta.Values[0],
-						Type: ptype,
-					})
-				}
+				params = append(params, meta)
 			case metaQueryField:
 				if len(meta.Values) >= 1 {
 					ftype := "any"
@@ -134,6 +249,14 @@ func (p *sqlParser) ParseQuery(scanner *bufio.Scanner) (*pb.Catalog, error) {
 				qp.Metadata.Kv[meta.Type] = values
 			}
 		}
+
+		// Parse parameters from metadata
+		pparams, err := parseParam(params)
+		if err != nil {
+			return nil, fmt.Errorf("error parsing parameters: %v", err)
+		}
+		qp.Params = pparams
+
 
 		// Join the SQL lines into a single string
 		sql := strings.Builder{}
